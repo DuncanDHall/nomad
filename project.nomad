@@ -372,7 +372,8 @@ CI_COMMIT_SHA=${var.CI_COMMIT_SHA}
       content {
         # deploy.sh previously did `nomad var put nomad/jobs/${var.SLUG} ..`
         # So now copy that value over to `consul kv put`
-        # and after we deploy, deploy.sh can (effectively) clear the `nomad var` (for maximum opsec)
+        # and after a service deploys, deploy.sh can (effectively) clear the `nomad var` (for maximum opsec).
+        # A batch job runs this task each time it runs, so deploy.sh leaves its `nomad var` in place.
         driver = "raw_exec"
         lifecycle {
           hook    = "prestart"

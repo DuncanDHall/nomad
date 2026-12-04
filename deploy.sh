@@ -295,7 +295,10 @@ function main() {
       if [ "$NOMAD_EXIT" = "0" ]; then
         # Periodic/cron jobs register successfully but create no deployment object to monitor
         echo deployed periodic job $NOMAD_VAR_SLUG
-        cleanup_secrets
+        # Leave the secrets in the nomad var. A batch job's `kv` task copies them to consul kv when
+        # the job runs, which for a periodic job is after this script exits. Clearing them here
+        # leaves the `kv` task only 'moved-to-consul-kv', so a new job never gets its secrets and a
+        # changed secret never reaches an existing one.
         return
       fi
     fi
