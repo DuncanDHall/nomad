@@ -257,6 +257,9 @@ function main() {
   fi
 
 
+  setup_secrets
+  if [ "$SECRETS" ]; then export NOMAD_VAR_HAS_SECRETS='[true]'; fi
+
   # check the `driver` value for all specified containers.
   # scan entire complex project JSON for any key named `Driver` and write to a file.
   nomad run -output project.hcl |jq '.. | .Driver? | select(. != null)' >| drivers.txt
@@ -269,14 +272,13 @@ function main() {
   # there should be 0 of these drivers in the HCL
   NUM=$(grep -icE '^"(exec|raw_exec)"$' drivers.txt |cat)
   if [ "$NUM" -ne 0 ]; then
-    echo; echo 'bad drivers in project'; echo
+    echo; echo 'bad drivers in project: exec and raw_exec are not allowed.'
+    echo 'If your project.nomad still has the old "kv" task that copied secrets into consul, delete it.'; echo
     exit 2
   fi
   rm drivers.txt
   echo drivers validated
 
-
-  setup_secrets
 
   set -x
   nomad validate project.hcl
@@ -363,12 +365,6 @@ function setup_secrets() {
     #   A='888'\nB='999'\n
     SECRETS=$(deno eval 'for (const [k,v] of Object.entries(JSON.parse((Deno.env.get("NOMAD_SECRETS"))))) console.log(`${k}='"'"'${v}'"'"'`)')
   fi
-
-  if [ "$SECRETS" = "" ]; then
-    return
-  fi
-
-  export NOMAD_VAR_HAS_SECRETS='[true]'
 }
 
 function sync_secrets() {
